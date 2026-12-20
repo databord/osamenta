@@ -35,7 +35,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #ffffff;
+        background: #0c0d10;
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         color: var(--text-main);
     }
@@ -50,7 +50,13 @@
         z-index: 1;
     }
 
-    /* Floating Controls Panel */
+    /* Floating Controls Panel (oculto permanentemente para uso como fondo) */
+    #ui-panel,
+    #toast,
+    #btn-exit-preview {
+        display: none !important;
+    }
+
     #ui-panel {
         position: absolute;
         top: 18px;
@@ -653,9 +659,9 @@ const POINT_A = {
     dispersion: 0.20,
     turns: 2.0,
     speed: 0.008,
-    rotationSpeed: 0.00003,
-    bgColor: "#ffffff",
-    particleColor: "#080808"
+    rotationSpeed: 0.000085,
+    bgColor: "#0c0d10",
+    particleColor: "#fafafa"
 };
 
 // Punto B (Destino)
@@ -672,7 +678,7 @@ const POINT_B = {
 
 // Configuración de reproducción
 const ANIM = {
-    duration: 6.0,          // Segundos para transición A -> B
+    duration: 12.0,         // Segundos para transición A -> B
     loopMode: "pingpong",   // "pingpong", "repeat", "once"
     isPlaying: true,
     progress: 0,            // 0 a 1
@@ -681,10 +687,10 @@ const ANIM = {
 
 // Parámetros actuales interpolados
 const CURRENT = { ...POINT_A };
-let currentParticleRgb = { r: 8, g: 8, b: 8 };
+let currentParticleRgb = { r: 250, g: 250, b: 250 };
 
 let activeEditingTab = 'A'; // 'A' o 'B'
-let isPreview = false;
+let isPreview = true;
 
 /* =========================================================
    UTILIDADES DE COLOR & INTERPOLACIÓN
