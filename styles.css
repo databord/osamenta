@@ -386,6 +386,11 @@ body.modal-open {
 }
 
 @media (max-width: 520px) {
+  .link-btn {
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+  }
+
   .modal-backdrop {
     padding: 10px;
   }
