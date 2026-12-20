@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Osamenta — Ignacio Snieg | Ediciones Swappa</title>
+  <meta name="description" content="Osamenta, la primera novela de Ignacio Snieg. Preventa física, edición digital, sinopsis y primer capítulo gratuito en Ediciones Swappa." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Osamenta — Ignacio Snieg | Ediciones Swappa" />
+  <meta property="og:description" content="Novela psicológica ambientada en el litoral entrerriano. Comprá la edición física en preventa, digital o leé el primer capítulo gratis." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Fondo animado de espiral -->
+  <div class="bg-backdrop" aria-hidden="true">
+    <iframe
+      id="bgSpiral"
+      src="./espiral.html?duracion=12.0&loop=pingpong&lineas_a=1&densidad_a=15000&dispersion_a=0.20&vueltas_a=2.0&velocidad_a=0.008&rotacion_a=0.000085&bg_a=%230c0d10&color_a=%23fafafa&lineas_b=8&densidad_b=32000&dispersion_b=0.85&vueltas_b=4.2&velocidad_b=0.022&rotacion_b=0.000090&bg_b=%230c0d10&color_b=%23ffffff&preview=si"
+      title="Fondo animado"
+      tabindex="-1"
+    ></iframe>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- Contenedor principal estilo Linktree -->
+  <main class="page-shell">
+    <section class="linktree-stack" aria-label="Enlaces de Osamenta">
+      <header class="card-header">
+        <img id="pageTitleImage" class="title-logo" src="./Titulo%20solo.png" alt="Osamenta" />
+      </header>
+
+      <nav id="linksContainer" class="links-list" aria-label="Enlaces de Osamenta">
+        <div class="loading-state" id="loadingState">Cargando enlaces...</div>
+      </nav>
+
+      <footer class="card-footer">
+        <img id="pageFooterImage" class="footer-watermark" src="./marcaagua.png" alt="Ediciones Swappa" />
+      </footer>
+    </section>
+  </main>
+
+  <!-- Modal de Sinopsis -->
+  <div id="synopsisModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="synopsisModalTitle">
+    <div class="modal-panel modal-panel--reading">
+      <header class="modal-header">
+        <h2 id="synopsisModalTitle" class="modal-title">Osamenta</h2>
+        <button type="button" class="modal-close" data-close-modal="synopsisModal" aria-label="Cerrar sinopsis">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body" id="synopsisModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal del Visor (iframe) -->
+  <div id="visorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="visorModalTitle">
+    <div class="modal-panel modal-panel--visor">
+      <header class="modal-header modal-header--compact">
+        <h2 id="visorModalTitle" class="modal-title">Osamenta — Primer capítulo</h2>
+        <div class="modal-actions">
+          <a id="visorExternalLink" class="modal-external-btn" href="https://visor.edicionesswappa.com/?pdfredir=Osamenta&c=o" target="_blank" rel="noopener noreferrer">
+            <span>Abrir aparte</span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+          <button type="button" class="modal-close" data-close-modal="visorModal" aria-label="Cerrar visor">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="visor-frame-wrap">
+        <iframe
+          id="visorFrame"
+          title="Visor de Ediciones Swappa — Osamenta"
+          allow="fullscreen"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

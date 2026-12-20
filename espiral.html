@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Espiral de partículas interactiva y animada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --panel-bg: rgba(18, 20, 26, 0.86);
+        --panel-border: rgba(255, 255, 255, 0.12);
+        --accent: #4f8cff;
+        --accent-hover: #6ea0ff;
+        --accent-a: #38ef7d;
+        --accent-b: #ff5252;
+        --text-main: #f0f2f5;
+        --text-muted: #9ba1ad;
+        --input-bg: rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    html,
+    body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #ffffff;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: var(--text-main);
+    }
+
+    canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+    }
+
+    /* Floating Controls Panel */
+    #ui-panel {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 350px;
+        max-height: calc(100vh - 36px);
+        background: var(--panel-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--panel-border);
+        border-radius: 16px;
+        padding: 18px;
+        z-index: 100;
+        overflow-y: auto;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 1px rgba(255, 255, 255, 0.2);
+        transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #ui-panel.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.95) translateY(-10px);
+    }
+
+    /* Scrollbar */
+    #ui-panel::-webkit-scrollbar {
+        width: 5px;
+    }
+    #ui-panel::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 3px;
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--panel-border);
+    }
+
+    .panel-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #fff;
+    }
+
+    .esc-badge {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: var(--text-muted);
+        font-size: 0.65rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+
+    .esc-badge:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Animation Timeline Bar */
+    .timeline-box {
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .timeline-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .icon-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--panel-border);
+        color: #fff;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+
+    .scrubber-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .time-badge {
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        min-width: 48px;
+        text-align: right;
+    }
+
+    .anim-settings-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+    }
+
+    .anim-input-inline {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .anim-input-inline input, .anim-input-inline select {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--panel-border);
+        color: #fff;
+        font-size: 0.75rem;
+        padding: 3px 6px;
+        border-radius: 4px;
+        outline: none;
+    }
+
+    .anim-input-inline input[type="number"] {
+        width: 50px;
+        text-align: center;
+    }
+
+    /* Keyframe Mode Tabs (Point A vs Point B) */
+    .keyframe-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 14px;
+        background: rgba(0, 0, 0, 0.35);
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--panel-border);
+    }
+
+    .kf-tab {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 7px 10px;
+        border-radius: 7px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.2s;
+    }
+
+    .kf-tab:hover {
+        color: #fff;
+    }
+
+    .kf-tab.active-a {
+        background: rgba(56, 239, 125, 0.18);
+        color: var(--accent-a);
+        border: 1px solid rgba(56, 239, 125, 0.4);
+    }
+
+    .kf-tab.active-b {
+        background: rgba(255, 82, 82, 0.18);
+        color: var(--accent-b);
+        border: 1px solid rgba(255, 82, 82, 0.4);
+    }
+
+    .kf-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .kf-dot-a { background: var(--accent-a); box-shadow: 0 0 6px var(--accent-a); }
+    .kf-dot-b { background: var(--accent-b); box-shadow: 0 0 6px var(--accent-b); }
+
+    .keyframe-actions {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+
+    .btn-mini {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--panel-border);
+        color: var(--text-muted);
+        font-size: 0.7rem;
+        padding: 4px 6px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+    }
+
+    .btn-mini:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+    }
+
+    .section-title {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        font-weight: 700;
+        margin: 12px 0 8px;
+    }
+
+    .control-row {
+        margin-bottom: 10px;
+    }
+
+    .control-label-wrap {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    .control-label {
+        font-size: 0.78rem;
+        color: var(--text-main);
+        font-weight: 500;
+    }
+
+    .control-value {
+        font-size: 0.73rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        background: rgba(0, 0, 0, 0.3);
+        padding: 1px 6px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Sliders */
+    input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.12);
+        outline: none;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+        box-shadow: 0 0 6px rgba(79, 140, 255, 0.5);
+        transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+        transform: scale(1.25);
+    }
+
+    /* Color Pickers */
+    .color-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .color-input-wrap {
+        background: var(--input-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 6px 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    input[type="color"] {
+        -webkit-appearance: none;
+        appearance: none;
+        border: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        cursor: pointer;
+        background: transparent;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 5px;
+    }
+
+    .color-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .color-info span {
+        font-size: 0.68rem;
+        color: var(--text-muted);
+    }
+
+    .color-info strong {
+        font-size: 0.74rem;
+        color: #fff;
+        font-family: monospace;
+    }
+
+    /* Action Buttons */
+    .btn-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--panel-border);
+    }
+
+    .btn {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid var(--panel-border);
+        color: var(--text-main);
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.2s;
+    }
+
+    .btn:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .btn-primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+    }
+
+    /* Toast */
+    #toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: #1e222d;
+        border: 1px solid var(--accent);
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        z-index: 200;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        pointer-events: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #toast.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<!-- Floating Controls Panel -->
+<div id="ui-panel">
+    <div class="panel-header">
+        <div class="panel-title">
+            <span>Animación Espiral (A &rarr; B)</span>
+        </div>
+        <span class="esc-badge" id="btn-esc-close" title="Presiona Escape para alternar modo preview">ESC</span>
+    </div>
+
+    <!-- Timeline & Playback Bar -->
+    <div class="timeline-box">
+        <div class="timeline-controls">
+            <button class="icon-btn" id="btn-play-pause" title="Reproducir / Pausar">
+                <svg id="play-icon" width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+            </button>
+            <button class="icon-btn" id="btn-restart" title="Reiniciar animación">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </button>
+            <div class="scrubber-wrap">
+                <input type="range" id="timeline-scrubber" min="0" max="1000" value="0" step="1">
+                <span class="time-badge" id="time-display">0.0s</span>
+            </div>
+        </div>
+
+        <div class="anim-settings-row">
+            <div class="anim-input-inline">
+                <label>Duración:</label>
+                <input type="number" id="input-duration" min="0.5" max="120" step="0.5" value="6.0">
+                <span>seg</span>
+            </div>
+            <div class="anim-input-inline">
+                <label>Modo:</label>
+                <select id="select-loop">
+                    <option value="pingpong">Ida y Vuelta</option>
+                    <option value="repeat">Ciclo A &rarr; B</option>
+                    <option value="once">Una vez</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Keyframe Selector Tabs -->
+    <div class="keyframe-tabs">
+        <button class="kf-tab active-a" id="tab-kf-a">
+            <span class="kf-dot kf-dot-a"></span> Punto A (Inicio)
+        </button>
+        <button class="kf-tab" id="tab-kf-b">
+            <span class="kf-dot kf-dot-b"></span> Punto B (Destino)
+        </button>
+    </div>
+
+    <div class="keyframe-actions">
+        <button class="btn-mini" id="btn-copy-a-to-b">Copiar A &rarr; B</button>
+        <button class="btn-mini" id="btn-copy-b-to-a">Copiar B &rarr; A</button>
+        <button class="btn-mini" id="btn-swap-ab">Invertir A &harr; B</button>
+    </div>
+
+    <!-- Form for editing currently selected Keyframe -->
+    <div class="section-title" id="kf-section-title">Parámetros Punto A</div>
+
+    <div class="control-row">
+        <div class="control-label-wrap">
+            <span class="control-label">Cantidad de Líneas (Brazos)</span>
+            <span class="control-value" id="val-lines">1</span>
+        </div>
+        <input type="range" id="input-lines" min="1" max="48" step="1" value="1">
+    </div>
+
+    <div class="control-row">
+        <div class="control-label-wrap">
+            <span class="control-label">Densidad (Partículas)</span>
+            <span class="control-value" id="val-particles">22,000</span>
+        </div>
+        <input type="range" id="input-particles" min="1000" max="45000" step="1000" value="22000">
+    </div>
+
+    <div class="control-row">
+        <div class="control-label-wrap">
+            <span class="control-label">Dispersión</span>
+            <span class="control-value" id="val-dispersion">0.46</span>
+        </div>
+        <input type="range" id="input-dispersion" min="0.00" max="5.00" step="0.01" value="0.46">
+    </div>
+
+    <div class="control-row">
+        <div class="control-label-wrap">
+            <span class="control-label">Vueltas de la Espiral</span>
+            <span class="control-value" id="val-turns">2.8</span>
+        </div>
+        <input type="range" id="input-turns" min="0.5" max="8.0" step="0.1" value="2.8">
+    </div>
+
+    <div class="control-row">
+        <div class="control-label-wrap">
+            <span class="control-label">Velocidad de Flujo</span>
+            <span class="control-value" id="val-speed">0.012</span>
+        </div>
+        <input type="range" id="input-speed" min="0.000" max="0.040" step="0.001" value="0.012">
+    </div>
+
+    <div class="control-row">
+        <div class="control-label-wrap">
+            <span class="control-label">Velocidad de Rotación</span>
+            <span class="control-value" id="val-rotation">0.000055</span>
+        </div>
+        <input type="range" id="input-rotation" min="-0.0002" max="0.0002" step="0.000005" value="0.000055">
+    </div>
+
+    <!-- Colores -->
+    <div class="section-title">Colores Punto Actual</div>
+
+    <div class="color-grid">
+        <div class="color-input-wrap">
+            <input type="color" id="input-bg" value="#ffffff">
+            <div class="color-info">
+                <span>Fondo</span>
+                <strong id="hex-bg">#FFFFFF</strong>
+            </div>
+        </div>
+        <div class="color-input-wrap">
+            <input type="color" id="input-color" value="#080808">
+            <div class="color-info">
+                <span>Partículas</span>
+                <strong id="hex-color">#080808</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="btn-group">
+        <button class="btn btn-primary" id="btn-preview">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            Previsualizar Animación (ESC)
+        </button>
+        <button class="btn" id="btn-copy-url">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Copiar Enlace con Animación (A&rarr;B)
+        </button>
+        <button class="btn" id="btn-copy-preview-url">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            Copiar Enlace Preview Directo (?preview=si)
+        </button>
+    </div>
+</div>
+
+<div id="toast">Enlace copiado al portapapeles</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W = 0;
+let H = 0;
+let CX = 0;
+let CY = 0;
+let R = 0;
+
+/* =========================================================
+   ESTADO DE ANIMACIÓN Y PUNTOS A & B
+   ========================================================= */
+
+// Punto A (Inicio)
+const POINT_A = {
+    lines: 1,
+    particles: 15000,
+    dispersion: 0.20,
+    turns: 2.0,
+    speed: 0.008,
+    rotationSpeed: 0.00003,
+    bgColor: "#ffffff",
+    particleColor: "#080808"
+};
+
+// Punto B (Destino)
+const POINT_B = {
+    lines: 8,
+    particles: 32000,
+    dispersion: 0.85,
+    turns: 4.2,
+    speed: 0.022,
+    rotationSpeed: 0.00009,
+    bgColor: "#0c0d10",
+    particleColor: "#ffffff"
+};
+
+// Configuración de reproducción
+const ANIM = {
+    duration: 6.0,          // Segundos para transición A -> B
+    loopMode: "pingpong",   // "pingpong", "repeat", "once"
+    isPlaying: true,
+    progress: 0,            // 0 a 1
+    animTime: 0             // Tiempo transcurrido en segundos
+};
+
+// Parámetros actuales interpolados
+const CURRENT = { ...POINT_A };
+let currentParticleRgb = { r: 8, g: 8, b: 8 };
+
+let activeEditingTab = 'A'; // 'A' o 'B'
+let isPreview = false;
+
+/* =========================================================
+   UTILIDADES DE COLOR & INTERPOLACIÓN
+   ========================================================= */
+
+function hexToRgb(hex) {
+    hex = (hex || "#000000").replace(/^#/, '');
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const num = parseInt(hex, 16);
+    if (isNaN(num)) return { r: 8, g: 8, b: 8 };
+    return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+    };
+}
+
+function rgbToHexStr(r, g, b) {
+    const toHex = (n) => {
+        const h = Math.max(0, Math.min(255, Math.round(n))).toString(16);
+        return h.length === 1 ? '0' + h : h;
+    };
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function normalizeHex(hex) {
+    if (!hex) return "#000000";
+    if (!hex.startsWith('#')) hex = '#' + hex;
+    return hex;
+}
+
+function lerp(a, b, t) {
+    return a + (b - a) * t;
+}
+
+function lerpColor(hexA, hexB, t) {
+    const cA = hexToRgb(hexA);
+    const cB = hexToRgb(hexB);
+    const r = lerp(cA.r, cB.r, t);
+    const g = lerp(cA.g, cB.g, t);
+    const b = lerp(cA.b, cB.b, t);
+    return {
+        hex: rgbToHexStr(r, g, b),
+        rgb: { r: Math.round(r), g: Math.round(g), b: Math.round(b) }
+    };
+}
+
+/* =========================================================
+   CARGAR Y GUARDAR QUERY PARAMS
+   ========================================================= */
+
+function loadFromQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+
+    // Preview mode
+    const previewParam = params.get("preview");
+    if (previewParam === "si" || previewParam === "true" || previewParam === "1" || previewParam === "yes") {
+        isPreview = true;
+    }
+
+    // Duración y modo
+    if (params.has("duracion")) ANIM.duration = Math.max(0.5, parseFloat(params.get("duracion")) || 6.0);
+    else if (params.has("dur")) ANIM.duration = Math.max(0.5, parseFloat(params.get("dur")) || 6.0);
+
+    if (params.has("loop")) ANIM.loopMode = params.get("loop");
+
+    // Punto A
+    if (params.has("lineas_a")) POINT_A.lines = parseInt(params.get("lineas_a")) || 1;
+    else if (params.has("lineas")) POINT_A.lines = parseInt(params.get("lineas")) || 1;
+
+    if (params.has("densidad_a")) POINT_A.particles = parseInt(params.get("densidad_a")) || 15000;
+    else if (params.has("densidad")) POINT_A.particles = parseInt(params.get("densidad")) || 15000;
+
+    if (params.has("dispersion_a")) POINT_A.dispersion = parseFloat(params.get("dispersion_a")) || 0.20;
+    else if (params.has("dispersion")) POINT_A.dispersion = parseFloat(params.get("dispersion")) || 0.20;
+
+    if (params.has("vueltas_a")) POINT_A.turns = parseFloat(params.get("vueltas_a")) || 2.0;
+    else if (params.has("vueltas")) POINT_A.turns = parseFloat(params.get("vueltas")) || 2.0;
+
+    if (params.has("velocidad_a")) POINT_A.speed = parseFloat(params.get("velocidad_a")) || 0.008;
+    else if (params.has("velocidad")) POINT_A.speed = parseFloat(params.get("velocidad")) || 0.008;
+
+    if (params.has("rotacion_a")) POINT_A.rotationSpeed = parseFloat(params.get("rotacion_a")) || 0.00003;
+    else if (params.has("rotacion")) POINT_A.rotationSpeed = parseFloat(params.get("rotacion")) || 0.00003;
+
+    if (params.has("bg_a")) POINT_A.bgColor = normalizeHex(params.get("bg_a"));
+    else if (params.has("bg")) POINT_A.bgColor = normalizeHex(params.get("bg"));
+
+    if (params.has("color_a")) POINT_A.particleColor = normalizeHex(params.get("color_a"));
+    else if (params.has("color")) POINT_A.particleColor = normalizeHex(params.get("color"));
+
+    // Punto B
+    if (params.has("lineas_b")) POINT_B.lines = parseInt(params.get("lineas_b")) || 8;
+    else if (!params.has("lineas_a") && params.has("lineas")) POINT_B.lines = POINT_A.lines;
+
+    if (params.has("densidad_b")) POINT_B.particles = parseInt(params.get("densidad_b")) || 32000;
+    else if (!params.has("densidad_a") && params.has("densidad")) POINT_B.particles = POINT_A.particles;
+
+    if (params.has("dispersion_b")) POINT_B.dispersion = parseFloat(params.get("dispersion_b")) || 0.85;
+    else if (!params.has("dispersion_a") && params.has("dispersion")) POINT_B.dispersion = POINT_A.dispersion;
+
+    if (params.has("vueltas_b")) POINT_B.turns = parseFloat(params.get("vueltas_b")) || 4.2;
+    else if (!params.has("vueltas_a") && params.has("vueltas")) POINT_B.turns = POINT_A.turns;
+
+    if (params.has("velocidad_b")) POINT_B.speed = parseFloat(params.get("velocidad_b")) || 0.022;
+    else if (!params.has("velocidad_a") && params.has("velocidad")) POINT_B.speed = POINT_A.speed;
+
+    if (params.has("rotacion_b")) POINT_B.rotationSpeed = parseFloat(params.get("rotacion_b")) || 0.00009;
+    else if (!params.has("rotacion_a") && params.has("rotacion")) POINT_B.rotationSpeed = POINT_A.rotationSpeed;
+
+    if (params.has("bg_b")) POINT_B.bgColor = normalizeHex(params.get("bg_b"));
+    else if (!params.has("bg_a") && params.has("bg")) POINT_B.bgColor = POINT_A.bgColor;
+
+    if (params.has("color_b")) POINT_B.particleColor = normalizeHex(params.get("color_b"));
+    else if (!params.has("color_a") && params.has("color")) POINT_B.particleColor = POINT_A.particleColor;
+}
+
+function buildQueryString(forcePreview = null) {
+    const p = new URLSearchParams();
+
+    p.set("duracion", ANIM.duration.toFixed(1));
+    p.set("loop", ANIM.loopMode);
+
+    // Punto A
+    p.set("lineas_a", POINT_A.lines);
+    p.set("densidad_a", POINT_A.particles);
+    p.set("dispersion_a", POINT_A.dispersion.toFixed(2));
+    p.set("vueltas_a", POINT_A.turns.toFixed(1));
+    p.set("velocidad_a", POINT_A.speed.toFixed(3));
+    p.set("rotacion_a", POINT_A.rotationSpeed.toFixed(6));
+    p.set("bg_a", POINT_A.bgColor);
+    p.set("color_a", POINT_A.particleColor);
+
+    // Punto B
+    p.set("lineas_b", POINT_B.lines);
+    p.set("densidad_b", POINT_B.particles);
+    p.set("dispersion_b", POINT_B.dispersion.toFixed(2));
+    p.set("vueltas_b", POINT_B.turns.toFixed(1));
+    p.set("velocidad_b", POINT_B.speed.toFixed(3));
+    p.set("rotacion_b", POINT_B.rotationSpeed.toFixed(6));
+    p.set("bg_b", POINT_B.bgColor);
+    p.set("color_b", POINT_B.particleColor);
+
+    const prev = forcePreview !== null ? forcePreview : isPreview;
+    if (prev) {
+        p.set("preview", "si");
+    }
+
+    return p.toString();
+}
+
+function syncUrl() {
+    const qs = buildQueryString();
+    const newUrl = window.location.pathname + "?" + qs;
+    window.history.replaceState(null, "", newUrl);
+}
+
+/* =========================================================
+   RESIZE
+   ========================================================= */
+
+function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    CX = W * 0.5;
+    CY = H * 0.5;
+
+    R = Math.sqrt(W * W + H * H) * 0.52;
+}
+
+window.addEventListener("resize", resize);
+
+/* =========================================================
+   RANDOM GAUSSIANO
+   ========================================================= */
+
+function gaussian() {
+    let u = 0;
+    let v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/* =========================================================
+   PARTICULA
+   ========================================================= */
+
+class Particle {
+    constructor(index = 0) {
+        this.index = index;
+        this.reset(true);
+    }
+
+    reset(initial = false) {
+        this.progress = initial ? Math.random() : Math.random() * 0.03;
+        this.offset = gaussian();
+        this.angularNoise = gaussian() * 0.055;
+
+        this.arm = this.index % Math.max(1, CURRENT.lines);
+
+        const sizeRandom = Math.random();
+        if (sizeRandom < 0.75) {
+            this.size = 0.35 + Math.random() * 0.75;
+        } else {
+            this.size = 0.70 + Math.random() * 1.80;
+        }
+
+        this.alpha = 0.18 + Math.pow(Math.random(), 1.8) * 0.72;
+        this.dark = Math.random() < 0.65;
+        this.velocity = CURRENT.speed * (0.65 + Math.random() * 0.50);
+    }
+
+    update() {
+        this.progress += this.velocity / 100;
+        if (this.progress >= 1) {
+            this.reset();
+        }
+    }
+
+    draw(time) {
+        const p = this.progress;
+        let radius = R * Math.pow(1 - p, 1.04);
+
+        const lines = Math.max(1, CURRENT.lines);
+        const armOffset = (this.arm / lines) * Math.PI * 2;
+        const spiralAngle = p * CURRENT.turns * Math.PI * 2 + armOffset;
+        const rotation = time * CURRENT.rotationSpeed;
+        let angle = spiralAngle + rotation + this.angularNoise;
+
+        const spread = (0.18 + Math.pow(1 - p, 1.35) * 2.0) * CURRENT.dispersion;
+
+        const radialOffset = this.offset * R * spread * 0.055;
+        radius += radialOffset;
+
+        const lateral = gaussian() * R * spread * 0.020;
+
+        let x = CX + Math.cos(angle) * radius;
+        let y = CY + Math.sin(angle) * radius;
+
+        x += Math.cos(angle + Math.PI / 2) * lateral;
+        y += Math.sin(angle + Math.PI / 2) * lateral;
+
+        const edgeFade = Math.min(1, Math.max(0.15, radius / (R * 0.85)));
+        const centerFade = Math.min(1, p * 5);
+
+        let alpha = this.alpha * (0.65 + edgeFade * 0.35) * centerFade;
+
+        if (!this.dark) {
+            alpha *= 0.60;
+        }
+
+        ctx.beginPath();
+        ctx.arc(x, y, this.size, 0, Math.PI * 2);
+
+        const { r, g, b } = currentParticleRgb;
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        ctx.fill();
+    }
+}
+
+/* =========================================================
+   GESTIÓN DE PARTICULAS & INTERPOLACIÓN
+   ========================================================= */
+
+const particles = [];
+
+function syncParticles(targetCount) {
+    while (particles.length < targetCount) {
+        particles.push(new Particle(particles.length));
+    }
+    if (particles.length > targetCount) {
+        particles.length = targetCount;
+    }
+    const lines = Math.max(1, CURRENT.lines);
+    for (let i = 0; i < particles.length; i++) {
+        particles[i].index = i;
+        particles[i].arm = i % lines;
+    }
+}
+
+function updateInterpolation(progress) {
+    // Calcular valores interpolados entre A y B
+    CURRENT.lines = Math.round(lerp(POINT_A.lines, POINT_B.lines, progress));
+    CURRENT.particles = Math.round(lerp(POINT_A.particles, POINT_B.particles, progress));
+    CURRENT.dispersion = lerp(POINT_A.dispersion, POINT_B.dispersion, progress);
+    CURRENT.turns = lerp(POINT_A.turns, POINT_B.turns, progress);
+    CURRENT.speed = lerp(POINT_A.speed, POINT_B.speed, progress);
+    CURRENT.rotationSpeed = lerp(POINT_A.rotationSpeed, POINT_B.rotationSpeed, progress);
+
+    const bgLerp = lerpColor(POINT_A.bgColor, POINT_B.bgColor, progress);
+    CURRENT.bgColor = bgLerp.hex;
+
+    const colorLerp = lerpColor(POINT_A.particleColor, POINT_B.particleColor, progress);
+    CURRENT.particleColor = colorLerp.hex;
+    currentParticleRgb = colorLerp.rgb;
+
+    syncParticles(CURRENT.particles);
+
+    for (let i = 0; i < particles.length; i++) {
+        particles[i].velocity = CURRENT.speed * (0.65 + Math.random() * 0.50);
+    }
+}
+
+/* =========================================================
+   EJE CENTRAL DE LA ESPIRAL
+   ========================================================= */
+
+function drawCore(time) {
+    const steps = 600;
+    const lines = Math.max(1, CURRENT.lines);
+    const { r, g, b } = currentParticleRgb;
+
+    for (let arm = 0; arm < lines; arm++) {
+        const armOffset = (arm / lines) * Math.PI * 2;
+
+        for (let i = 0; i < steps; i++) {
+            const p = i / steps;
+            const radius = R * Math.pow(1 - p, 1.03);
+            const angle = p * CURRENT.turns * Math.PI * 2 + armOffset + time * CURRENT.rotationSpeed;
+
+            const x = CX + Math.cos(angle) * radius;
+            const y = CY + Math.sin(angle) * radius;
+
+            const alpha = (0.035 + 0.075 * (1 - p)) / Math.sqrt(lines);
+
+            ctx.beginPath();
+            ctx.arc(x, y, 0.45, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            ctx.fill();
+        }
+    }
+}
+
+/* =========================================================
+   UI CONTROLS & EVENT BINDINGS
+   ========================================================= */
+
+const uiPanel = document.getElementById("ui-panel");
+const toast = document.getElementById("toast");
+
+const tabKfA = document.getElementById("tab-kf-a");
+const tabKfB = document.getElementById("tab-kf-b");
+const kfSectionTitle = document.getElementById("kf-section-title");
+
+const btnPlayPause = document.getElementById("btn-play-pause");
+const playIcon = document.getElementById("play-icon");
+const btnRestart = document.getElementById("btn-restart");
+const timelineScrubber = document.getElementById("timeline-scrubber");
+const timeDisplay = document.getElementById("time-display");
+const inputDuration = document.getElementById("input-duration");
+const selectLoop = document.getElementById("select-loop");
+
+const inputLines = document.getElementById("input-lines");
+const valLines = document.getElementById("val-lines");
+const inputParticles = document.getElementById("input-particles");
+const valParticles = document.getElementById("val-particles");
+const inputDispersion = document.getElementById("input-dispersion");
+const valDispersion = document.getElementById("val-dispersion");
+const inputTurns = document.getElementById("input-turns");
+const valTurns = document.getElementById("val-turns");
+const inputSpeed = document.getElementById("input-speed");
+const valSpeed = document.getElementById("val-speed");
+const inputRotation = document.getElementById("input-rotation");
+const valRotation = document.getElementById("val-rotation");
+const inputBg = document.getElementById("input-bg");
+const hexBg = document.getElementById("hex-bg");
+const inputColor = document.getElementById("input-color");
+const hexColor = document.getElementById("hex-color");
+
+const btnPreview = document.getElementById("btn-preview");
+const btnCopyUrl = document.getElementById("btn-copy-url");
+const btnCopyPreviewUrl = document.getElementById("btn-copy-preview-url");
+const btnEscClose = document.getElementById("btn-esc-close");
+
+function getActivePoint() {
+    return activeEditingTab === 'A' ? POINT_A : POINT_B;
+}
+
+function updateFormFromActivePoint() {
+    const pt = getActivePoint();
+    kfSectionTitle.textContent = activeEditingTab === 'A' ? "Parámetros Punto A (Inicio)" : "Parámetros Punto B (Destino)";
+
+    inputLines.value = pt.lines;
+    valLines.textContent = pt.lines;
+
+    inputParticles.value = pt.particles;
+    valParticles.textContent = pt.particles.toLocaleString();
+
+    inputDispersion.value = pt.dispersion;
+    valDispersion.textContent = parseFloat(pt.dispersion).toFixed(2);
+
+    inputTurns.value = pt.turns;
+    valTurns.textContent = parseFloat(pt.turns).toFixed(1);
+
+    inputSpeed.value = pt.speed;
+    valSpeed.textContent = parseFloat(pt.speed).toFixed(3);
+
+    inputRotation.value = pt.rotationSpeed;
+    valRotation.textContent = parseFloat(pt.rotationSpeed).toFixed(6);
+
+    inputBg.value = pt.bgColor;
+    hexBg.textContent = pt.bgColor.toUpperCase();
+
+    inputColor.value = pt.particleColor;
+    hexColor.textContent = pt.particleColor.toUpperCase();
+
+    inputDuration.value = ANIM.duration;
+    selectLoop.value = ANIM.loopMode;
+
+    if (isPreview) {
+        uiPanel.classList.add("hidden");
+    } else {
+        uiPanel.classList.remove("hidden");
+    }
+}
+
+function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+function togglePreview() {
+    isPreview = !isPreview;
+    if (isPreview) {
+        uiPanel.classList.add("hidden");
+        // Ensure animation is playing in preview mode
+        ANIM.isPlaying = true;
+        updatePlayBtnIcon();
+    } else {
+        uiPanel.classList.remove("hidden");
+    }
+    syncUrl();
+}
+
+function updatePlayBtnIcon() {
+    if (ANIM.isPlaying) {
+        playIcon.innerHTML = '<path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>';
+    } else {
+        playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    }
+}
+
+// Escape key listener (toggles preview without any on-screen hint text)
+window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        togglePreview();
+    }
+});
+
+btnEscClose.addEventListener("click", togglePreview);
+
+// Tab switching
+tabKfA.addEventListener("click", () => {
+    activeEditingTab = 'A';
+    tabKfA.className = "kf-tab active-a";
+    tabKfB.className = "kf-tab";
+    updateFormFromActivePoint();
+    if (!ANIM.isPlaying) {
+        ANIM.progress = 0;
+        timelineScrubber.value = 0;
+        updateInterpolation(0);
+    }
+});
+
+tabKfB.addEventListener("click", () => {
+    activeEditingTab = 'B';
+    tabKfA.className = "kf-tab";
+    tabKfB.className = "kf-tab active-b";
+    updateFormFromActivePoint();
+    if (!ANIM.isPlaying) {
+        ANIM.progress = 1;
+        timelineScrubber.value = 1000;
+        updateInterpolation(1);
+    }
+});
+
+// Copy / Swap actions
+document.getElementById("btn-copy-a-to-b").addEventListener("click", () => {
+    Object.assign(POINT_B, JSON.parse(JSON.stringify(POINT_A)));
+    updateFormFromActivePoint();
+    syncUrl();
+    showToast("Valores de A copiados a B");
+});
+
+document.getElementById("btn-copy-b-to-a").addEventListener("click", () => {
+    Object.assign(POINT_A, JSON.parse(JSON.stringify(POINT_B)));
+    updateFormFromActivePoint();
+    syncUrl();
+    showToast("Valores de B copiados a A");
+});
+
+document.getElementById("btn-swap-ab").addEventListener("click", () => {
+    const temp = JSON.parse(JSON.stringify(POINT_A));
+    Object.assign(POINT_A, JSON.parse(JSON.stringify(POINT_B)));
+    Object.assign(POINT_B, temp);
+    updateFormFromActivePoint();
+    syncUrl();
+    showToast("Puntos A y B invertidos");
+});
+
+// Playback controls
+btnPlayPause.addEventListener("click", () => {
+    ANIM.isPlaying = !ANIM.isPlaying;
+    updatePlayBtnIcon();
+});
+
+btnRestart.addEventListener("click", () => {
+    ANIM.animTime = 0;
+    ANIM.progress = 0;
+    ANIM.isPlaying = true;
+    updatePlayBtnIcon();
+});
+
+timelineScrubber.addEventListener("input", (e) => {
+    ANIM.progress = parseFloat(e.target.value) / 1000;
+    ANIM.animTime = ANIM.progress * ANIM.duration;
+    ANIM.isPlaying = false;
+    updatePlayBtnIcon();
+    updateInterpolation(ANIM.progress);
+});
+
+inputDuration.addEventListener("input", (e) => {
+    ANIM.duration = Math.max(0.5, parseFloat(e.target.value) || 6.0);
+    syncUrl();
+});
+
+selectLoop.addEventListener("change", (e) => {
+    ANIM.loopMode = e.target.value;
+    syncUrl();
+});
+
+// Input listeners for active keyframe point
+inputLines.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.lines = parseInt(e.target.value);
+    valLines.textContent = pt.lines;
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputParticles.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.particles = parseInt(e.target.value);
+    valParticles.textContent = pt.particles.toLocaleString();
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputDispersion.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.dispersion = parseFloat(e.target.value);
+    valDispersion.textContent = pt.dispersion.toFixed(2);
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputTurns.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.turns = parseFloat(e.target.value);
+    valTurns.textContent = pt.turns.toFixed(1);
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputSpeed.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.speed = parseFloat(e.target.value);
+    valSpeed.textContent = pt.speed.toFixed(3);
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputRotation.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.rotationSpeed = parseFloat(e.target.value);
+    valRotation.textContent = pt.rotationSpeed.toFixed(6);
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputBg.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.bgColor = e.target.value;
+    hexBg.textContent = pt.bgColor.toUpperCase();
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+inputColor.addEventListener("input", (e) => {
+    const pt = getActivePoint();
+    pt.particleColor = e.target.value;
+    hexColor.textContent = pt.particleColor.toUpperCase();
+    updateInterpolation(ANIM.progress);
+    syncUrl();
+});
+
+// Action buttons
+btnPreview.addEventListener("click", togglePreview);
+
+btnCopyUrl.addEventListener("click", () => {
+    const fullUrl = window.location.origin + window.location.pathname + "?" + buildQueryString(false);
+    navigator.clipboard.writeText(fullUrl).then(() => {
+        showToast("Enlace copiado al portapapeles");
+    });
+});
+
+btnCopyPreviewUrl.addEventListener("click", () => {
+    const fullUrl = window.location.origin + window.location.pathname + "?" + buildQueryString(true);
+    navigator.clipboard.writeText(fullUrl).then(() => {
+        showToast("Enlace de Preview copiado (?preview=si)");
+    });
+});
+
+/* =========================================================
+   LOOP PRINCIPAL DE ANIMACIÓN
+   ========================================================= */
+
+let lastTimestamp = 0;
+
+function animate(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+    lastTimestamp = timestamp;
+
+    if (ANIM.isPlaying && ANIM.duration > 0) {
+        ANIM.animTime += dt;
+
+        if (ANIM.loopMode === "pingpong") {
+            const cycle = (ANIM.animTime % (ANIM.duration * 2)) / ANIM.duration;
+            ANIM.progress = cycle <= 1 ? cycle : (2 - cycle);
+        } else if (ANIM.loopMode === "repeat") {
+            ANIM.progress = (ANIM.animTime % ANIM.duration) / ANIM.duration;
+        } else {
+            // "once"
+            ANIM.progress = Math.min(1, ANIM.animTime / ANIM.duration);
+            if (ANIM.progress >= 1) {
+                ANIM.isPlaying = false;
+                updatePlayBtnIcon();
+            }
+        }
+
+        timelineScrubber.value = Math.floor(ANIM.progress * 1000);
+        updateInterpolation(ANIM.progress);
+    }
+
+    // Actualizar tiempo en pantalla
+    const curSec = (ANIM.progress * ANIM.duration).toFixed(1);
+    timeDisplay.textContent = curSec + 's';
+
+    // Dibujar frame
+    ctx.fillStyle = CURRENT.bgColor;
+    ctx.fillRect(0, 0, W, H);
+
+    drawCore(timestamp);
+
+    for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw(timestamp);
+    }
+
+    requestAnimationFrame(animate);
+}
+
+/* =========================================================
+   INICIALIZACIÓN
+   ========================================================= */
+
+loadFromQueryParams();
+resize();
+updateInterpolation(0);
+updateFormFromActivePoint();
+updatePlayBtnIcon();
+
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+</html>

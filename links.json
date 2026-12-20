@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "titleImage": "./Titulo solo.png",
+    "backgroundUrl": "./espiral.html?duracion=12.0&loop=pingpong&lineas_a=1&densidad_a=15000&dispersion_a=0.20&vueltas_a=2.0&velocidad_a=0.008&rotacion_a=0.000085&bg_a=%230c0d10&color_a=%23fafafa&lineas_b=8&densidad_b=32000&dispersion_b=0.85&vueltas_b=4.2&velocidad_b=0.022&rotacion_b=0.000090&bg_b=%230c0d10&color_b=%23ffffff&preview=si",
+    "footerImage": "./marcaagua.png"
+  },
+  "buttons": [
+    {
+      "id": "comprar-fisico",
+      "type": "link",
+      "label": "Comprar físico (en débito y cuotas)",
+      "sublabel": "Preventa · Tienda Swappa",
+      "url": "https://www.tiendaswappa.com/productos/osamenta/",
+      "icon": "book",
+      "variant": "primary"
+    },
+    {
+      "id": "comprar-digital",
+      "type": "link",
+      "label": "Comprar digital",
+      "sublabel": "Descarga inmediata · Ebook",
+      "url": "https://www.tiendaswappa.com/productos/osamenta-digital",
+      "icon": "tablet",
+      "variant": "default"
+    },
+    {
+      "id": "comprar-transferencia",
+      "type": "link",
+      "label": "Comprar físico o digital por transferencia",
+      "sublabel": "Coordinar por WhatsApp",
+      "url": "https://api.whatsapp.com/send/?phone=5493434509162&text=Quiero%20comprar%20Osamenta%20con%20transferencia",
+      "icon": "whatsapp",
+      "variant": "default"
+    },
+    {
+      "id": "sinopsis",
+      "type": "modal",
+      "label": "Leer sinopsis",
+      "sublabel": "Sobre la novela",
+      "icon": "text",
+      "variant": "default",
+      "modalTitle": "Osamenta",
+      "quote": "Una luna así me vigilaba esa noche en que mi padre me explicó que esta luna pudre los pescados.",
+      "paragraphs": [
+        "Marcos se ve atormentado por los fantasmas de su pasado mientras se enfrenta a las impresiones confusas que deja la muerte de uno de sus mejores amigos. Sin poder darle sentido a este inesperado duelo, comienza a navegar por recuerdos dudosos y quehaceres burocráticos que no le permiten encontrar un motivo a los acontecimientos que suceden a su alrededor. Entre la impotencia y la frustración, su inacción lo lleva a los rincones más oscuros de su mente, donde la salida parece no ser una opción.",
+        "Osamenta es la primera novela de Ignacio Snieg, una novela psicológica ambientada en el litoral entrerriano que toma prestados los engranajes del policial para sumergirse en las grietas del duelo, la culpa y la memoria. Con una prosa opresiva, la obra construye un descenso hipnótico hacia aquello que preferimos no mirar."
+      ]
+    },
+    {
+      "id": "primer-capitulo",
+      "type": "visor",
+      "label": "Leer el primer capítulo gratis",
+      "sublabel": "Visor de Ediciones Swappa",
+      "url": "https://visor.edicionesswappa.com/?pdfredir=Osamenta&c=o",
+      "modalTitle": "Osamenta — Primer capítulo",
+      "icon": "eye",
+      "variant": "default"
+    }
+  ]
+}
